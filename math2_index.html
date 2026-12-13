@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Number Knight - หอคอยพิทักษ์ตัวเลข</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & DARK MODE THEME VARIABLES
+       ========================================================================= */
+    :root {
+      --bg-app: #070913;
+      --bg-surface: #0d1021;
+      --bg-card: #141932;
+      --bg-card-hover: #1c2345;
+      --border-glow: rgba(99, 102, 241, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-gold: #fde047;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #38bdf8;
+      --accent-purple: #8b5cf6;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Kanit', sans-serif;
+    }
+
+    /* =========================================================================
+       2. MAIN APP CONTAINER & RESPONSIVE FRAME
+       ========================================================================= */
+    #app-container {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(4px, 1vw, 14px);
+      background: radial-gradient(circle at 20% 15%, rgba(79, 70, 229, 0.16), transparent 45%),
+                  radial-gradient(circle at 80% 85%, rgba(14, 165, 233, 0.12), transparent 50%),
+                  var(--bg-app);
+    }
+
+    .game-frame {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(99, 102, 241, 0.14);
+    }
+
+    /* =========================================================================
+       3. TOP HUD BAR (SCORE, COMBO, HP, SUPER SPELL, PAUSE, HOME)
+       ========================================================================= */
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: clamp(6px, 1vw, 12px);
+      padding: clamp(7px, 1.1vh, 12px) clamp(10px, 1.5vw, 18px);
+      background: rgba(10, 13, 28, 0.95);
+      border-bottom: 1px solid var(--border-glow);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: clamp(6px, 1vw, 12px);
+      flex: 1;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: clamp(0.78rem, 1.6vw, 0.95rem);
+      font-weight: 700;
+    }
+
+    .stat-label {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      color: var(--accent-gold);
+      font-weight: 800;
+    }
+
+    .combo-badge {
+      color: #38bdf8;
+    }
+
+    .meter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: clamp(82px, 12vw, 128px);
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(0.68rem, 1.3vw, 0.78rem);
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+      transition: width 0.2s ease;
+    }
+
+    .spell-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #38bdf8, #e879f9);
+      transition: width 0.2s ease;
+    }
+
+    .btn-spell-cast {
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: #fff;
+      border: 1px solid #93c5fd;
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.75rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.45;
+      pointer-events: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-spell-cast.ready {
+      opacity: 1;
+      pointer-events: auto;
+      animation: pulseGlow 1.1s infinite alternate;
+      box-shadow: 0 0 16px rgba(96, 165, 250, 0.75);
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.76rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-cyan);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================================================
+       4. CANVAS STAGE AREA (NO GROUND STRIP, SKY + TOWER + FLOATING MONSTERS)
+       ========================================================================= */
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 140px;
+      overflow: hidden;
+      background: #090b18;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .feedback-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: clamp(0.8rem, 1.8vw, 0.98rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+      z-index: 6;
+    }
+
+    .feedback-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .feedback-banner.good {
+      border-color: rgba(16, 185, 129, 0.7);
+      color: #6ee7b7;
+    }
+
+    .feedback-banner.bad {
+      border-color: rgba(239, 68, 68, 0.75);
+      color: #fca5a5;
+    }
+
+    .feedback-banner.spell {
+      border-color: rgba(168, 85, 247, 0.8);
+      color: #e9d5ff;
+    }
+
+    /* =========================================================================
+       5. BOTTOM CONTROL DECK (KEYPAD MODE & MULTIPLE CHOICE MODE)
+       ========================================================================= */
+    .control-deck {
+      background: #0d1021;
+      border-top: 1px solid var(--border-glow);
+      padding: clamp(8px, 1.3vh, 14px) clamp(10px, 1.6vw, 18px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vh, 12px);
+      z-index: 10;
+    }
+
+    .target-prompt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .prompt-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      align-items: center;
+      background: #13182e;
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .mode-pill-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.74rem, 1.5vw, 0.85rem);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .mode-pill-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .mode-pill-btn.active {
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.45);
+    }
+
+    .target-question {
+      font-size: clamp(0.92rem, 2.1vw, 1.15rem);
+      font-weight: 700;
+      color: var(--accent-gold);
+      white-space: nowrap;
+    }
+
+    .keypad-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      flex: 1;
+      max-width: 480px;
+      margin-left: auto;
+    }
+
+    .answer-display {
+      flex: 1;
+      font-family: 'Kanit', 'Orbitron', sans-serif;
+      font-size: clamp(0.96rem, 2.2vw, 1.2rem);
+      font-weight: 700;
+      color: #fff;
+      background: #13182e;
+      border: 1.5px solid #38bdf8;
+      border-radius: var(--radius-md);
+      padding: clamp(6px, 1vh, 10px) 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      letter-spacing: 0.5px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .answer-display.placeholder {
+      color: #64748b;
+      font-weight: 600;
+      font-size: clamp(0.84rem, 1.9vw, 1.02rem);
+    }
+
+    .btn-send-top {
+      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+      color: #fff;
+      border: 1px solid #fdba74;
+      border-radius: var(--radius-md);
+      padding: 4px clamp(14px, 2.2vw, 22px);
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.86rem, 1.9vw, 1rem);
+      font-weight: 700;
+      line-height: 1.15;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.45);
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+
+    .btn-send-top:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-send-top:active {
+      transform: scale(0.95);
+    }
+
+    /* Keypad Grid (4 columns matching layout) */
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(6px, 1vw, 10px);
+    }
+
+    .key-btn {
+      background: #1e243b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      padding: clamp(8px, 1.4vh, 13px) 6px;
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: clamp(0.98rem, 2.2vw, 1.2rem);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .key-btn:hover {
+      border-color: var(--accent-cyan);
+      background: #27304f;
+    }
+
+    .key-btn:active {
+      transform: scale(0.95);
+    }
+
+    .key-btn.btn-backspace {
+      background: linear-gradient(180deg, #5b21b6 0%, #4c1d95 100%);
+      border-color: rgba(167, 139, 250, 0.45);
+      color: #f3e8ff;
+      font-family: 'Kanit', sans-serif;
+    }
+
+    .key-btn.btn-minus {
+      color: #38bdf8;
+    }
+
+    .key-btn.btn-enter-wide {
+      grid-column: span 2;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-color: #fcd34d;
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+    }
+
+    .key-btn.btn-zero-wide {
+      grid-column: span 3;
+    }
+
+    /* Multiple Choice Grid (4 Choices) */
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(6px, 1.2vw, 12px);
+    }
+
+    .choice-btn {
+      background: linear-gradient(180deg, #1e2947 0%, #151d33 100%);
+      color: #fff;
+      border: 1.5px solid rgba(56, 189, 248, 0.3);
+      border-radius: var(--radius-md);
+      padding: clamp(12px, 2vh, 18px) 8px;
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent-gold);
+      background: #26355c;
+      transform: translateY(-2px);
+    }
+
+    .choice-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================================================
+       6. OVERLAY SCREENS (MAIN MENU, PAUSE, GAME OVER)
+       ========================================================================= */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 10, 22, 0.88);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 3vw, 24px);
+      z-index: 30;
+    }
+
+    .overlay-screen.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: clamp(16px, 3vw, 26px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .game-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.4);
+      color: #c7d2fe;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .game-title {
+      font-size: clamp(1.4rem, 3.8vw, 2.05rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--accent-gold);
+      text-shadow: 0 0 20px rgba(253, 224, 71, 0.25);
+    }
+
+    .game-subtitle {
+      color: var(--text-muted);
+      font-size: clamp(0.85rem, 1.9vw, 0.98rem);
+    }
+
+    .option-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .option-row.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .select-card {
+      background: #0d1226;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      transition: all 0.15s ease;
+    }
+
+    .select-card:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: #131b38;
+    }
+
+    .select-card.active {
+      border-color: var(--accent-gold);
+      background: rgba(250, 204, 21, 0.1);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.18);
+    }
+
+    .select-card-title {
+      font-size: clamp(0.85rem, 1.9vw, 0.98rem);
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .select-card-desc {
+      font-size: clamp(0.72rem, 1.5vw, 0.8rem);
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .btn-primary-start {
+      width: 100%;
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #fff;
+      border: 1px solid #fde047;
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(1rem, 2.3vw, 1.2rem);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary-start:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-primary-start:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary-modal {
+      width: 100%;
+      background: #1e2646;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary-modal:hover {
+      background: #27325c;
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-actions-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-item {
+      background: #0d1226;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-item span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .summary-item strong {
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: 1.3rem;
+      color: var(--accent-gold);
+    }
+
+    /* =========================================================================
+       3. TOP HEADER & STATUS BAR (MATCHING REFERENCE SCREENSHOTS)
+       ========================================================================= */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: clamp(8px, 1.2vh, 12px) clamp(12px, 1.8vw, 20px);
+      background: #0c1021;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+      z-index: 12;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-shield {
+      width: clamp(34px, 4.2vw, 42px);
+      height: clamp(34px, 4.2vw, 42px);
+      border-radius: 10px;
+      background: linear-gradient(145deg, #2563eb, #1d4ed8);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand-titles {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(1rem, 2.2vw, 1.32rem);
+      font-weight: 800;
+      color: var(--accent-gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      font-size: clamp(0.72rem, 1.4vw, 0.84rem);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: clamp(32px, 4vh, 38px);
+      padding: 0 clamp(9px, 1.2vw, 13px);
+      border-radius: 10px;
+      background: #141a32;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.76rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+
+    .icon-btn:hover {
+      background: #1e2749;
+      border-color: rgba(129, 140, 248, 0.5);
+      color: #fff;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .status-hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(8px, 1.5vw, 18px);
+      padding: clamp(7px, 1vh, 10px) clamp(12px, 1.8vw, 20px);
+      background: #0a0d1c;
+      border-bottom: 1px solid var(--border-glow);
+      flex-shrink: 0;
+      z-index: 11;
+    }
+
+    .hp-hearts-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.84rem, 1.7vw, 1rem);
+      font-weight: 700;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .hearts-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: clamp(0.95rem, 2vw, 1.18rem);
+      line-height: 1;
+    }
+
+    .heart-icon {
+      transition: transform 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .heart-icon.lost {
+      opacity: 0.22;
+      filter: grayscale(1);
+      transform: scale(0.85);
+    }
+
+    .stacked-stats {
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 3vw, 34px);
+    }
+
+    .stacked-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+
+    .stacked-label {
+      font-size: clamp(0.7rem, 1.4vw, 0.8rem);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stacked-val {
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: clamp(0.9rem, 1.9vw, 1.12rem);
+      font-weight: 800;
+      color: var(--accent-gold);
+    }
+
+    .stacked-val.combo-val {
+      color: #f8fafc;
+    }
+
+    .spell-hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .spell-pill-btn {
+      background: linear-gradient(135deg, #2e1865 0%, #3b1d82 100%);
+      color: #e9d5ff;
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      border-radius: 10px;
+      padding: 5px 12px;
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.76rem, 1.5vw, 0.88rem);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0.72;
+      transition: all 0.16s ease;
+    }
+
+    .spell-pill-btn.ready {
+      opacity: 1;
+      background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+      border-color: #f5d0fe;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(192, 132, 252, 0.8);
+      animation: pulseSpell 1s infinite alternate;
+    }
+
+    @keyframes pulseSpell {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .spell-gauge-track {
+      width: clamp(64px, 10vw, 118px);
+      height: 7px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .spell-gauge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #8b5cf6, #ec4899, #38bdf8);
+      transition: width 0.2s ease;
+    }
+
+    /* =========================================================================
+       4. CANVAS STAGE AREA (DARK SKY + TOWER LEFT + FLOATING MONSTERS RIGHT)
+       ========================================================================= */
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 150px;
+      overflow: hidden;
+      background: #090b18;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .feedback-banner {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: clamp(0.8rem, 1.8vw, 0.96rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+      z-index: 6;
+    }
+
+    .feedback-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .feedback-banner.good {
+      border-color: rgba(16, 185, 129, 0.75);
+      color: #6ee7b7;
+    }
+
+    .feedback-banner.bad {
+      border-color: rgba(239, 68, 68, 0.75);
+      color: #fca5a5;
+    }
+
+    .feedback-banner.spell {
+      border-color: rgba(192, 132, 252, 0.85);
+      color: #f3e8ff;
+    }
+
+    /* =========================================================================
+       5. BOTTOM CONTROL DECK (MODE SWITCH + KEYPAD BAR / 4 CHOICES)
+       ========================================================================= */
+    .control-deck {
+      background: #0b0e1d;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: clamp(8px, 1.3vh, 14px) clamp(12px, 1.8vw, 20px);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .deck-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-segmented {
+      display: inline-flex;
+      align-items: center;
+      background: #12172c;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .mode-tab-btn {
+      background: transparent;
+      color: #94a3b8;
+      border: none;
+      border-radius: 8px;
+      padding: clamp(6px, 0.9vh, 8px) clamp(11px, 1.5vw, 16px);
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.8rem, 1.6vw, 0.92rem);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mode-tab-btn.active {
+      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.45);
+    }
+
+    .keypad-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .answer-pill-box {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #11162a;
+      border: 1.5px solid #f59e0b;
+      border-radius: 12px;
+      padding: 0 12px;
+      min-height: clamp(40px, 5.4vh, 48px);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.16), inset 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: text;
+    }
+
+    .answer-pill-box:focus-within {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.28), inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .answer-pill-text {
+      flex: 1;
+      text-align: center;
+      font-family: 'Kanit', 'Orbitron', sans-serif;
+      font-size: clamp(0.95rem, 2vw, 1.15rem);
+      font-weight: 700;
+      color: #f8fafc;
+      pointer-events: none;
+    }
+
+    .answer-pill-text.placeholder {
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: clamp(0.84rem, 1.75vw, 1rem);
+    }
+
+    /* Hidden/native input inside pill so mobile soft keyboard opens smoothly on tap */
+    .mobile-native-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      border: none;
+      background: transparent;
+      color: transparent;
+      font-size: 16px;
+      cursor: text;
+    }
+
+    .btn-clear-pill {
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .btn-clear-pill:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    .btn-send-orange {
+      background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      border: 1px solid #fdba74;
+      border-radius: 12px;
+      padding: 0 clamp(14px, 2vw, 22px);
+      min-height: clamp(40px, 5.4vh, 48px);
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(0.92rem, 1.9vw, 1.05rem);
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 4px 16px rgba(234, 88, 12, 0.45);
+      transition: transform 0.08s ease, filter 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .btn-send-orange:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-send-orange:active {
+      transform: scale(0.95);
+    }
+
+    /* Compact touch helper strip shown on mobile/tablet touch viewports */
+    .mobile-touch-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .touch-quick-btn {
+      flex: 1;
+      background: #171e38;
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .touch-quick-btn:active {
+      background: #253059;
+      transform: scale(0.96);
+    }
+
+    /* Multiple Choice 4 Buttons Row */
+    .choices-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(6px, 1.2vw, 12px);
+      width: 100%;
+    }
+
+    .choice-btn {
+      background: linear-gradient(180deg, #1b2442 0%, #12182e 100%);
+      color: #ffffff;
+      border: 1.5px solid rgba(99, 102, 241, 0.42);
+      border-radius: 12px;
+      padding: clamp(10px, 1.6vh, 14px) 8px;
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: clamp(1rem, 2.3vw, 1.28rem);
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .choice-btn:hover {
+      border-color: var(--accent-gold);
+      background: #243059;
+      transform: translateY(-2px);
+    }
+
+    .choice-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =========================================================================
+       6. OVERLAY SCREENS (START CARD, PAUSE MODAL, GAME OVER MODAL)
+       ========================================================================= */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 10, 22, 0.68);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 3vw, 24px);
+      z-index: 25;
+    }
+
+    .overlay-screen.active {
+      display: flex;
+    }
+
+    .start-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(13, 18, 38, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 20px;
+      padding: clamp(18px, 3.2vw, 28px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .gradient-hero-title {
+      font-size: clamp(1.85rem, 4.6vw, 2.65rem);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(90deg, #fde047 0%, #fb923c 48%, #f472b6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .hero-desc {
+      color: #cbd5e1;
+      font-size: clamp(0.86rem, 1.85vw, 1rem);
+      line-height: 1.45;
+      max-width: 440px;
+    }
+
+    .diff-heading {
+      font-size: clamp(0.84rem, 1.7vw, 0.95rem);
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .difficulty-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .diff-card {
+      background: #10162d;
+      border: 1.5px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      padding: clamp(10px, 1.6vh, 14px) 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.15s ease;
+    }
+
+    .diff-card:hover {
+      border-color: rgba(148, 163, 184, 0.45);
+      background: #161f3d;
+    }
+
+    .diff-card.active[data-difficulty="easy"] {
+      border-color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+    }
+
+    .diff-card.active[data-difficulty="medium"] {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.12);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.25);
+    }
+
+    .diff-card.active[data-difficulty="hard"] {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.25);
+    }
+
+    .diff-name {
+      font-size: clamp(0.95rem, 2vw, 1.12rem);
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .diff-sub {
+      font-size: clamp(0.72rem, 1.45vw, 0.8rem);
+      color: #94a3b8;
+    }
+
+    .btn-battle-cta {
+      margin-top: 4px;
+      background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+      color: #ffffff;
+      border: 1px solid #fdba74;
+      border-radius: 13px;
+      padding: clamp(11px, 1.7vh, 14px) clamp(24px, 4vw, 38px);
+      font-family: 'Kanit', sans-serif;
+      font-size: clamp(1rem, 2.2vw, 1.18rem);
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-battle-cta:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-battle-cta:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-modal-btn {
+      width: 100%;
+      background: #192240;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .secondary-modal-btn:hover {
+      background: #222e57;
+      border-color: var(--accent-cyan);
+    }
+
+    .modal-col-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-boxes {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .summary-box {
+      background: #10162d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-box span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .summary-box strong {
+      font-family: 'Orbitron', 'Kanit', sans-serif;
+      font-size: 1.3rem;
+      color: var(--accent-gold);
+    }
+
+    /* =========================================================================
+       7. MOBILE & TABLET RESPONSIVE ADAPTATIONS
+       ========================================================================= */
+    @media (max-width: 768px) {
+      #app-container {
+        padding: 0;
+      }
+
+      .game-frame {
+        border-radius: 0;
+        border: none;
+      }
+
+      .status-hud-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 6px 10px;
+      }
+
+      .stacked-stats {
+        gap: 14px;
+      }
+
+      .spell-gauge-track {
+        width: 58px;
+      }
+
+      .deck-top-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .mode-segmented {
+        width: 100%;
+      }
+
+      .mode-tab-btn {
+        flex: 1;
+        text-align: center;
+      }
+
+      .mobile-touch-strip.active-touch {
+        display: flex;
+      }
+
+      .choices-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .difficulty-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 540px) and (orientation: landscape) {
+      .top-header,
+      .status-hud-bar,
+      .control-deck {
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+
+      .start-card {
+        padding: 12px 18px;
+        gap: 8px;
+      }
+
+      .choice-btn {
+        padding: 7px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container">
+    <div class="game-frame">
+      <!-- ==================== 1. TOP HEADER BAR ==================== -->
+      <header class="top-header">
+        <div class="brand-group">
+          <div class="brand-shield" aria-hidden="true">
+            <svg width="20" height="22" viewBox="0 0 24 26" fill="none">
+              <path d="M12 2L3 5.8V12.4C3 18.2 6.84 23.4 12 25C17.16 23.4 21 18.2 21 12.4V5.8L12 2Z"
+                    fill="#38bdf8" fill-opacity="0.25" stroke="#93c5fd" stroke-width="2" stroke-linejoin="round" />
+              <path d="M12 6L6.5 8.4V12.6C6.5 16.6 8.84 20.1 12 21.3C15.16 20.1 17.5 16.6 17.5 12.6V8.4L12 6Z"
+                    fill="#60a5fa" />
+            </svg>
+          </div>
+          <div class="brand-titles">
+            <div class="brand-title">The Number Knight</div>
+            <div class="brand-subtitle">หอคอยพิทักษ์ตัวเลข</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="btn-home" type="button" title="กลับสู่หน้าหลัก">🏠 หน้าหลัก</button>
+          <button class="icon-btn" id="btn-pause" type="button" title="หยุดเกมชั่วคราว (Esc)" aria-label="หยุดเกมชั่วคราว">⏸</button>
+          <button class="icon-btn" id="btn-sound" type="button" title="เปิด/ปิดเสียง" aria-label="เปิด/ปิดเสียง">🔊</button>
+        </div>
+      </header>
+
+      <!-- ==================== 2. STATUS BAR (HUD) ==================== -->
+      <div class="status-hud-bar">
+        <div class="hp-hearts-group">
+          <span>HP:</span>
+          <div class="hearts-row" id="hearts-container" aria-label="พลังชีวิตหอคอย">
+            <span class="heart-icon" data-heart="1">🩷</span>
+            <span class="heart-icon" data-heart="2">🩷</span>
+            <span class="heart-icon" data-heart="3">🩷</span>
+          </div>
+        </div>
+
+        <div class="stacked-stats">
+          <div class="stacked-stat">
+            <span class="stacked-label">ระดับ</span>
+            <span class="stacked-val" id="hud-level">1</span>
+          </div>
+          <div class="stacked-stat">
+            <span class="stacked-label">คะแนน</span>
+            <span class="stacked-val" id="hud-score">0</span>
+          </div>
+          <div class="stacked-stat">
+            <span class="stacked-label">คอมโบ</span>
+            <span class="stacked-val combo-val" id="hud-combo">0x</span>
+          </div>
+        </div>
+
+        <div class="spell-hud-group">
+          <button class="spell-pill-btn" id="btn-cast-spell" type="button" title="ใช้คาถาใหญ่ (ครบ 100% / 5 คอมโบ)">
+            <span>✨ คาถาใหญ่</span>
+          </button>
+          <div class="spell-gauge-track" title="ความคืบหน้าคาถาใหญ่">
+            <div class="spell-gauge-fill" id="hud-spell-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 5. CANVAS SCENE ==================== -->
+      <main class="canvas-wrapper" id="canvas-wrapper">
+        <canvas id="game-canvas"></canvas>
+        <div class="feedback-banner" id="feedback-banner"></div>
+      </main>
+
+      <!-- ==================== 4. BOTTOM CONTROL DECK ==================== -->
+      <section class="control-deck">
+        <div class="deck-top-row">
+          <div class="mode-segmented" role="tablist" aria-label="โหมดการตอบคำถาม">
+            <button class="mode-tab-btn active" data-mode="keypad" type="button">แป้นพิมพ์ตัวเลข</button>
+            <button class="mode-tab-btn" data-mode="choice" type="button">ตัวเลือก (Multiple Choice)</button>
+          </div>
+
+          <div class="keypad-bar-group" id="keypad-mode-bar">
+            <div class="answer-pill-box" id="answer-pill-box">
+              <span class="answer-pill-text placeholder" id="keypad-display-text">พิมพ์คำตอบแล้วกด Enter...</span>
+              <input
+                type="text"
+                inputmode="numeric"
+                class="mobile-native-input"
+                id="mobile-answer-input"
+                autocomplete="off"
+                aria-label="พิมพ์คำตอบ"
+              />
+              <button class="btn-clear-pill" id="btn-clear-input" type="button" title="ลบคำตอบ">⌫</button>
+            </div>
+            <button class="btn-send-orange" id="btn-send-answer" type="button">
+              <span>ส่ง</span>
+              <span>⚡</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile-friendly quick sign/backspace row (visible on mobile/touch in keypad mode) -->
+        <div class="mobile-touch-strip" id="mobile-touch-strip">
+          <button class="touch-quick-btn" id="btn-touch-minus" type="button">เครื่องหมายลบ (-)</button>
+          <button class="touch-quick-btn" id="btn-touch-backspace" type="button">ลบตัวล่าสุด (⌫)</button>
+          <button class="touch-quick-btn" id="btn-touch-focus" type="button">⌨️ เปิดคีย์บอร์ด</button>
+        </div>
+
+        <!-- Multiple Choice 4 Buttons (shown when "ตัวเลือก (Multiple Choice)" is active) -->
+        <div class="choices-row" id="choice-mode-row" style="display: none;">
+          <button class="choice-btn" data-choice-idx="0" type="button">-</button>
+          <button class="choice-btn" data-choice-idx="1" type="button">-</button>
+          <button class="choice-btn" data-choice-idx="2" type="button">-</button>
+          <button class="choice-btn" data-choice-idx="3" type="button">-</button>
+        </div>
+      </section>
+
+      <!-- ==================== 3. START OVERLAY CARD ==================== -->
+      <div id="start-overlay" class="overlay-screen active">
+        <div class="start-card">
+          <h1 class="gradient-hero-title">The Number Knight</h1>
+          <p class="hero-desc">พิชิตโจทย์คณิตศาสตร์ ปลดปล่อยเวทมนตร์ ป้องกันหอคอยจากเหล้ามอนสเตอร์ลอยฟ้า!</p>
+
+          <div class="diff-heading">เลือกระดับความยาก</div>
+          <div class="difficulty-grid" id="difficulty-grid">
+            <div class="diff-card active" data-difficulty="easy">
+              <span class="diff-name">ง่าย</span>
+              <span class="diff-sub">บวก / ลบ</span>
+            </div>
+            <div class="diff-card" data-difficulty="medium">
+              <span class="diff-name">ปานกลาง</span>
+              <span class="diff-sub">บวก/ลบ/คูณ</span>
+            </div>
+            <div class="diff-card" data-difficulty="hard">
+              <span class="diff-name">ยาก</span>
+              <span class="diff-sub">ผสม + วงเล็บ</span>
+            </div>
+          </div>
+
+          <button class="btn-battle-cta" id="btn-start-battle" type="button">
+            <span>▶</span>
+            <span>เริ่มการต่อสู้!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== PAUSE MODAL ==================== -->
+      <div id="pause-overlay" class="overlay-screen">
+        <div class="start-card">
+          <h2 class="gradient-hero-title">⏸ หยุดเกมชั่วคราว</h2>
+          <p class="hero-desc">พักการต่อสู้ชั่วคราว สามารถเล่นต่อหรือกลับหน้าหลักเพื่อเปลี่ยนระดับความยากได้</p>
+          <div class="modal-col-actions">
+            <button class="btn-battle-cta" id="btn-resume-game" type="button">▶ เล่นต่อ</button>
+            <button class="secondary-modal-btn" id="btn-pause-home" type="button">🏠 กลับหน้าหลัก</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== GAME OVER MODAL ==================== -->
+      <div id="gameover-overlay" class="overlay-screen">
+        <div class="start-card">
+          <h2 class="gradient-hero-title">หอคอยถูกโจมตีจนหมด HP!</h2>
+          <p class="hero-desc">ฝึกฝนต่อเพื่อทำคะแนนและคอมโบให้สูงยิ่งขึ้น</p>
+          <div class="summary-boxes">
+            <div class="summary-box">
+              <span>คะแนนรวม</span>
+              <strong id="final-score">0</strong>
+            </div>
+            <div class="summary-box">
+              <span>คอมโบสูงสุด</span>
+              <strong id="final-combo">0x</strong>
+            </div>
+          </div>
+          <div class="modal-col-actions">
+            <button class="btn-battle-cta" id="btn-retry-game" type="button">▶ เริ่มการต่อสู้ใหม่</button>
+            <button class="secondary-modal-btn" id="btn-gameover-home" type="button">🏠 กลับหน้าหลัก</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. WEB AUDIO API SOUND EFFECTS
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            ctx = new AudioCtx();
+          }
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.12, delay = 0) {
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+        }
+
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      return {
+        setEnabled(val) {
+          enabled = val;
+        },
+        isEnabled() {
+          return enabled;
+        },
+        click() {
+          playTone(540, 640, 0.055, 'triangle', 0.08);
+        },
+        correct() {
+          playTone(523.25, 783.99, 0.14, 'triangle', 0.14, 0);
+          playTone(783.99, 1046.5, 0.18, 'sine', 0.13, 0.08);
+        },
+        wrong() {
+          playTone(230, 105, 0.24, 'sawtooth', 0.13, 0);
+        },
+        towerHit() {
+          playTone(150, 56, 0.32, 'sawtooth', 0.16, 0);
+        },
+        spell() {
+          playTone(330, 920, 0.35, 'sawtooth', 0.14, 0);
+          playTone(660, 1320, 0.4, 'sine', 0.15, 0.06);
+        }
+      };
+    })();
+
+    // =========================================================================
+    // 2. MATH PROBLEM GENERATOR (EASY / MEDIUM / HARD)
+    // =========================================================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateMathProblem(difficulty) {
+      let question = '';
+      let answer = 0;
+
+      if (difficulty === 'easy') {
+        if (Math.random() < 0.5) {
+          const a = randInt(1, 15);
+          const b = randInt(1, 15);
+          question = `${a} + ${b}`;
+          answer = a + b;
+        } else {
+          const a = randInt(1, 15);
+          const b = randInt(0, a); // result >= 0
+          question = `${a} - ${b}`;
+          answer = a - b;
+        }
+      } else if (difficulty === 'medium') {
+        const roll = Math.random();
+        if (roll < 0.35) {
+          const a = randInt(10, 49);
+          const b = randInt(10, 49);
+          question = `${a} + ${b}`;
+          answer = a + b;
+        } else if (roll < 0.7) {
+          const a = randInt(20, 89);
+          const b = randInt(10, a);
+          question = `${a} - ${b}`;
+          answer = a - b;
+        } else {
+          const a = randInt(2, 12);
+          const b = randInt(2, 12);
+          question = `${a} × ${b}`;
+          answer = a * b;
+        }
+      } else {
+        // Hard: mixed operations with parentheses and exact division
+        const roll = Math.random();
+        if (roll < 0.35) {
+          const divisor = randInt(2, 12);
+          const quotient = randInt(2, 12);
+          const dividend = divisor * quotient;
+          question = `${dividend} ÷ ${divisor}`;
+          answer = quotient;
+        } else if (roll < 0.7) {
+          const a = randInt(1, 10);
+          const b = randInt(1, 10);
+          const c = randInt(2, 7);
+          question = `(${a} + ${b}) × ${c}`;
+          answer = (a + b) * c;
+        } else {
+          const a = randInt(5, 15);
+          const b = randInt(1, a - 1);
+          const c = randInt(2, 6);
+          question = `(${a} - ${b}) × ${c}`;
+          answer = (a - b) * c;
+        }
+      }
+
+      const choiceSet = new Set([answer]);
+      let guard = 0;
+      while (choiceSet.size < 4 && guard < 60) {
+        guard++;
+        const offset = randInt(-6, 6);
+        if (offset !== 0) {
+          const candidate = answer + offset;
+          if (difficulty === 'easy' && candidate < 0) continue;
+          choiceSet.add(candidate);
+        }
+      }
+      let fallback = answer + 7;
+      while (choiceSet.size < 4) {
+        choiceSet.add(fallback++);
+      }
+
+      const choices = Array.from(choiceSet).sort(() => Math.random() - 0.5);
+      return { question, answer, choices };
+    }
+
+    // =========================================================================
+    // 3. GAME STATE & MULTI-COLOR MONSTER PALETTES
+    // =========================================================================
+    const MONSTER_PALETTES = [
+      { body: '#10b981', glow: 'rgba(16, 185, 129, 0.55)', pupil: '#f43f5e' }, // Green
+      { body: '#ef4444', glow: 'rgba(239, 68, 68, 0.55)', pupil: '#fde047' },  // Red
+      { body: '#a855f7', glow: 'rgba(168, 85, 247, 0.55)', pupil: '#38bdf8' }, // Purple
+      { body: '#06b6d4', glow: 'rgba(6, 182, 212, 0.55)', pupil: '#f97316' },  // Cyan
+      { body: '#f59e0b', glow: 'rgba(245, 158, 11, 0.55)', pupil: '#6366f1' }, // Amber
+      { body: '#ec4899', glow: 'rgba(236, 72, 153, 0.55)', pupil: '#6ee7b7' }  // Pink
+    ];
+
+    const state = {
+      status: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+      mode: 'keypad', // 'keypad' | 'choice'
+      difficulty: 'easy', // 'easy' | 'medium' | 'hard'
+      level: 1,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      hearts: 3,
+      maxHearts: 3,
+      spellCharge: 0, // +20% per correct answer; 100% (5 combos) unlocks Super Spell
+      defeatedCount: 0,
+      inputBuffer: '',
+      monsters: [],
+      projectiles: [],
+      particles: [],
+      stars: [],
+      lastTime: 0,
+      spawnTimer: 0,
+      spawnInterval: 3.1,
+      elapsedTime: 0,
+      screenShake: 0,
+      blastFlash: 0,
+      width: 900,
+      height: 420
+    };
+
+    // =========================================================================
+    // 4. DOM REFERENCES & RESPONSIVE SCALING
+    // =========================================================================
+    const canvasWrapper = document.getElementById('canvas-wrapper');
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const heartIcons = document.querySelectorAll('.heart-icon');
+    const hudLevel = document.getElementById('hud-level');
+    const hudScore = document.getElementById('hud-score');
+    const hudCombo = document.getElementById('hud-combo');
+    const hudSpellFill = document.getElementById('hud-spell-fill');
+    const btnCastSpell = document.getElementById('btn-cast-spell');
+
+    const keypadModeBar = document.getElementById('keypad-mode-bar');
+    const answerPillBox = document.getElementById('answer-pill-box');
+    const keypadDisplayText = document.getElementById('keypad-display-text');
+    const mobileAnswerInput = document.getElementById('mobile-answer-input');
+    const mobileTouchStrip = document.getElementById('mobile-touch-strip');
+    const choiceModeRow = document.getElementById('choice-mode-row');
+    const choiceButtons = document.querySelectorAll('.choice-btn');
+    const feedbackBanner = document.getElementById('feedback-banner');
+
+    const startOverlay = document.getElementById('start-overlay');
+    const pauseOverlay = document.getElementById('pause-overlay');
+    const gameoverOverlay = document.getElementById('gameover-overlay');
+
+    let feedbackTimer = null;
+    function showFeedback(text, variant = '') {
+      feedbackBanner.textContent = text;
+      feedbackBanner.className = `feedback-banner show ${variant}`.trim();
+      if (feedbackTimer) clearTimeout(feedbackTimer);
+      feedbackTimer = setTimeout(() => {
+        feedbackBanner.classList.remove('show');
+      }, 1350);
+    }
+
+    function isMobileViewport() {
+      return window.innerWidth <= 768 || ('ontouchstart' in window && window.innerWidth <= 900);
+    }
+
+    function initStars() {
+      const count = Math.max(20, Math.floor((state.width * state.height) / 16000));
+      state.stars = Array.from({ length: count }, () => ({
+        x: Math.random() * state.width,
+        y: Math.random() * state.height * 0.85,
+        r: Math.random() * 1.4 + 0.5,
+        alpha: Math.random() * 0.55 + 0.18,
+        twinkle: Math.random() * 2.2 + 1
+      }));
+    }
+
+    function resizeCanvas() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.width = Math.max(rect.width, 280);
+      state.height = Math.max(rect.height, 150);
+
+      canvas.width = Math.floor(state.width * dpr);
+      canvas.height = Math.floor(state.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.monsters.forEach((m) => {
+        const minY = Math.max(58, state.height * 0.24);
+        const maxY = Math.max(minY + 26, state.height * 0.68);
+        m.y0 = Math.min(Math.max(m.yRatio * state.height, minY), maxY);
+        m.x = Math.min(m.x, state.width + 40);
+      });
+
+      syncModeUI();
+      initStars();
+    }
+
+    function getFrontMonster() {
+      if (state.monsters.length === 0) return null;
+      return state.monsters.reduce((closest, m) => (m.x < closest.x ? m : closest), state.monsters[0]);
+    }
+
+    function syncModeUI() {
+      document.querySelectorAll('.mode-tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      if (state.mode === 'keypad') {
+        keypadModeBar.style.display = 'flex';
+        choiceModeRow.style.display = 'none';
+        mobileTouchStrip.classList.toggle('active-touch', isMobileViewport());
+      } else {
+        keypadModeBar.style.display = 'none';
+        choiceModeRow.style.display = 'grid';
+        mobileTouchStrip.classList.remove('active-touch');
+      }
+    }
+
+    function updateHUD() {
+      heartIcons.forEach((el, idx) => {
+        el.classList.toggle('lost', idx >= state.hearts);
+      });
+
+      hudLevel.textContent = String(state.level);
+      hudScore.textContent = String(state.score);
+      hudCombo.textContent = `${state.combo}x`;
+
+      const pct = Math.max(0, Math.min(100, state.spellCharge));
+      hudSpellFill.style.width = `${pct}%`;
+
+      if (pct >= 100 && state.status === 'playing') {
+        btnCastSpell.classList.add('ready');
+      } else {
+        btnCastSpell.classList.remove('ready');
+      }
+
+      if (state.inputBuffer.length > 0) {
+        keypadDisplayText.textContent = state.inputBuffer;
+        keypadDisplayText.classList.remove('placeholder');
+      } else {
+        keypadDisplayText.textContent = 'พิมพ์คำตอบแล้วกด Enter...';
+        keypadDisplayText.classList.add('placeholder');
+      }
+
+      const front = getFrontMonster();
+      if (state.status === 'playing' && front && state.mode === 'choice') {
+        choiceButtons.forEach((btn, idx) => {
+          const val = front.choices[idx];
+          btn.textContent = String(val);
+          btn.dataset.val = String(val);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 5. CORE GAMEPLAY MECHANICS
+    // =========================================================================
+    function getTowerX() {
+      return Math.max(58, Math.min(96, state.width * 0.105));
+    }
+
+    function spawnMonster() {
+      const problem = generateMathProblem(state.difficulty);
+      const lastColor = state.monsters.length > 0 ? state.monsters[state.monsters.length - 1].palette.body : null;
+      const pool = MONSTER_PALETTES.filter((p) => p.body !== lastColor);
+      const palette = pool[Math.floor(Math.random() * pool.length)];
+
+      const minY = Math.max(58, Math.floor(state.height * 0.24));
+      const maxY = Math.max(minY + 26, Math.floor(state.height * 0.68));
+      const y0 = randInt(minY, maxY);
+      const yRatio = y0 / state.height;
+
+      const baseFactor = state.difficulty === 'easy' ? 0.05 : state.difficulty === 'medium' ? 0.058 : 0.066;
+      const levelBoost = Math.min(0.025, (state.level - 1) * 0.004);
+      const speed = Math.max(34, state.width * (baseFactor + levelBoost));
+
+      state.monsters.push({
+        x: state.width + 42,
+        y0,
+        yRatio,
+        y: y0,
+        amplitude: Math.min(18, state.height * 0.048),
+        omega: randInt(22, 34) / 10,
+        phi: Math.random() * Math.PI * 2,
+        speed,
+        question: problem.question,
+        answer: problem.answer,
+        choices: problem.choices,
+        palette
+      });
+
+      updateHUD();
+    }
+
+    function spawnBurst(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = randInt(60, 220);
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: randInt(3, 6),
+          color,
+          life: 1,
+          decay: randInt(16, 26) / 10
+        });
+      }
+    }
+
+    function handleAnswerSubmission(rawValue) {
+      if (state.status !== 'playing') return;
+      const trimmed = String(rawValue).trim();
+      if (!trimmed || trimmed === '-') return;
+
+      const parsed = Number(trimmed);
+      if (Number.isNaN(parsed)) return;
+
+      const front = getFrontMonster();
+      if (!front) return;
+
+      if (parsed === front.answer) {
+        // Score formula: 10 + 2 * combo
+        const earned = 10 + 2 * state.combo;
+        state.score += earned;
+        state.combo += 1;
+        state.defeatedCount += 1;
+        state.level = Math.floor(state.defeatedCount / 5) + 1;
+
+        if (state.combo > state.maxCombo) {
+          state.maxCombo = state.combo;
+        }
+
+        state.spellCharge = Math.min(100, state.spellCharge + 20);
+        state.inputBuffer = '';
+        mobileAnswerInput.value = '';
+
+        state.monsters = state.monsters.filter((m) => m !== front);
+        const tx = getTowerX();
+        const orbY = Math.max(46, state.height * 0.28);
+        state.projectiles.push({
+          x: tx,
+          y: orbY,
+          targetX: front.x,
+          targetY: front.y,
+          color: front.palette.body,
+          speed: Math.max(700, state.width * 1.25)
+        });
+
+        SoundFX.correct();
+        showFeedback(`ถูกต้อง! +${earned} คะแนน (คอมโบ ${state.combo}x)`, 'good');
+        updateHUD();
+      } else {
+        SoundFX.wrong();
+        if (state.mode === 'choice') {
+          // Wrong choice penalty: deduct 10 points (clamped at 0) and reset combo to 0
+          state.score = Math.max(0, state.score - 10);
+          state.combo = 0;
+          showFeedback('ตอบผิด! -10 คะแนน และคอมโบรีเซ็ตเป็น 0x', 'bad');
+        } else {
+          state.inputBuffer = '';
+          mobileAnswerInput.value = '';
+          showFeedback('คำตอบยังไม่ถูกต้อง ลองอีกครั้ง!', 'bad');
+        }
+        updateHUD();
+      }
+    }
+
+    function triggerSuperSpell() {
+      if (state.status !== 'playing' || state.spellCharge < 100) return;
+
+      SoundFX.spell();
+      state.spellCharge = 0;
+      state.screenShake = 0.7;
+      state.blastFlash = 0.65;
+
+      const count = state.monsters.length;
+      const bonus = count * 15;
+      state.score += bonus;
+      state.defeatedCount += count;
+      state.level = Math.floor(state.defeatedCount / 5) + 1;
+
+      state.monsters.forEach((m) => {
+        spawnBurst(m.x, m.y, m.palette.body, 18);
+      });
+      state.monsters = [];
+
+      showFeedback(`✨ คาถาใหญ่! กวาดล้างมอนสเตอร์ ${count} ตัว +${bonus} คะแนน`, 'spell');
+      updateHUD();
+    }
+
+    function setOverlay(activeOverlay) {
+      [startOverlay, pauseOverlay, gameoverOverlay].forEach((ov) => {
+        ov.classList.toggle('active', ov === activeOverlay);
+      });
+    }
+
+    function startBattle() {
+      resizeCanvas();
+      state.status = 'playing';
+      state.level = 1;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.hearts = state.maxHearts;
+      state.spellCharge = 0;
+      state.defeatedCount = 0;
+      state.inputBuffer = '';
+      mobileAnswerInput.value = '';
+      state.monsters = [];
+      state.projectiles = [];
+      state.particles = [];
+      state.spawnTimer = 0;
+      state.spawnInterval = state.difficulty === 'easy' ? 3.2 : state.difficulty === 'medium' ? 2.8 : 2.5;
+      state.elapsedTime = 0;
+      state.screenShake = 0;
+      state.blastFlash = 0;
+
+      syncModeUI();
+      setOverlay(null);
+      spawnMonster();
+      updateHUD();
+      SoundFX.click();
+    }
+
+    function pauseGame() {
+      if (state.status !== 'playing') return;
+      state.status = 'paused';
+      updateHUD();
+      setOverlay(pauseOverlay);
+      SoundFX.click();
+    }
+
+    function resumeGame() {
+      if (state.status !== 'paused') return;
+      state.status = 'playing';
+      state.lastTime = performance.now();
+      setOverlay(null);
+      updateHUD();
+      SoundFX.click();
+    }
+
+    function returnToHome() {
+      state.status = 'menu';
+      state.monsters = [];
+      state.projectiles = [];
+      state.particles = [];
+      state.inputBuffer = '';
+      mobileAnswerInput.value = '';
+      updateHUD();
+      setOverlay(startOverlay);
+      SoundFX.click();
+    }
+
+    function triggerGameOver() {
+      state.status = 'gameover';
+      document.getElementById('final-score').textContent = String(state.score);
+      document.getElementById('final-combo').textContent = `${state.maxCombo}x`;
+      updateHUD();
+      setOverlay(gameoverOverlay);
+    }
+
+    // =========================================================================
+    // 6. SIMULATION & CANVAS RENDERING
+    // =========================================================================
+    function updateSimulation(dt) {
+      state.elapsedTime += dt;
+
+      if (state.screenShake > 0) {
+        state.screenShake = Math.max(0, state.screenShake - dt * 2.2);
+      }
+      if (state.blastFlash > 0) {
+        state.blastFlash = Math.max(0, state.blastFlash - dt * 1.6);
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+        }
+      }
+
+      if (state.status !== 'playing') return;
+
+      state.spawnTimer += dt;
+      if (state.spawnTimer >= state.spawnInterval || state.monsters.length === 0) {
+        state.spawnTimer = 0;
+        spawnMonster();
+      }
+
+      const impactX = getTowerX() + 36;
+      for (let i = state.monsters.length - 1; i >= 0; i--) {
+        const m = state.monsters[i];
+        m.x -= m.speed * dt;
+        m.y = m.y0 + m.amplitude * Math.sin(m.omega * state.elapsedTime + m.phi);
+
+        if (m.x <= impactX) {
+          state.monsters.splice(i, 1);
+          state.hearts = Math.max(0, state.hearts - 1);
+          state.combo = 0;
+          state.screenShake = 0.55;
+          SoundFX.towerHit();
+          spawnBurst(impactX, m.y, '#ef4444', 14);
+          showFeedback('มอนสเตอร์พุ่งชนหอคอย! HP ลดลง 1 หัวใจ', 'bad');
+          updateHUD();
+
+          if (state.hearts <= 0) {
+            triggerGameOver();
+            return;
+          }
+        }
+      }
+
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const pr = state.projectiles[i];
+        const dx = pr.targetX - pr.x;
+        const dy = pr.targetY - pr.y;
+        const dist = Math.hypot(dx, dy);
+        const step = pr.speed * dt;
+
+        if (dist <= step || dist < 4) {
+          spawnBurst(pr.targetX, pr.targetY, pr.color, 18);
+          state.projectiles.splice(i, 1);
+        } else {
+          pr.x += (dx / dist) * step;
+          pr.y += (dy / dist) * step;
+        }
+      }
+
+      updateHUD();
+    }
+
+    function drawTower() {
+      const tx = getTowerX();
+      const towerW = Math.max(46, Math.min(68, state.width * 0.072));
+      const roofTopY = Math.max(68, state.height * 0.28);
+      const roofBaseY = roofTopY + towerW * 0.72;
+      const towerBottomY = state.height;
+
+      // Left dark indigo column
+      const colW = tx + towerW * 0.45;
+      ctx.fillStyle = '#1b1646';
+      ctx.fillRect(0, 0, colW, state.height);
+
+      // Indigo tower shaft
+      ctx.fillStyle = '#322b85';
+      ctx.fillRect(tx - towerW / 2, roofBaseY, towerW, towerBottomY - roofBaseY);
+
+      // Blue-violet triangular roof
+      const roofHalfW = towerW * 0.68;
+      ctx.fillStyle = '#4639c9';
+      ctx.beginPath();
+      ctx.moveTo(tx - roofHalfW, roofBaseY);
+      ctx.lineTo(tx, roofTopY);
+      ctx.lineTo(tx + roofHalfW, roofBaseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing sky-blue orb on top of roof
+      const blueR = Math.max(9, towerW * 0.19);
+      const blueY = roofTopY - blueR * 0.85;
+      ctx.save();
+      ctx.fillStyle = '#93c5fd';
+      ctx.shadowColor = '#60a5fa';
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(tx, blueY, blueR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Grey plinth below roof
+      const plinthW = Math.max(12, towerW * 0.25);
+      const plinthH = Math.max(12, towerW * 0.24);
+      const plinthX = tx - plinthW / 2;
+      const plinthY = roofBaseY - plinthH * 0.45;
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(plinthX, plinthY, plinthW, plinthH);
+
+      // Gold orb on grey plinth
+      const goldR = Math.max(7, towerW * 0.15);
+      const goldY = plinthY - goldR * 0.78;
+      ctx.save();
+      ctx.fillStyle = '#facc15';
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.55)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(tx, goldY, goldR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMonster(m, isFrontTarget) {
+      const r = Math.max(22, Math.min(31, state.height * 0.085));
+
+      if (isFrontTarget) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, r + 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Glowing colored monster body
+      ctx.save();
+      ctx.shadowColor = m.palette.glow;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = m.palette.body;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Big white eyes with colored pupils
+      const eyeOffsetX = r * 0.25;
+      const eyeOffsetY = -r * 0.12;
+      const eyeR = Math.max(4.5, r * 0.22);
+      const pupilR = eyeR * 0.52;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(m.x - eyeOffsetX, m.y + eyeOffsetY, eyeR, 0, Math.PI * 2);
+      ctx.arc(m.x + eyeOffsetX, m.y + eyeOffsetY, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.fillStyle = m.palette.pupil;
+      ctx.shadowColor = m.palette.pupil;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(m.x - eyeOffsetX, m.y + eyeOffsetY, pupilR, 0, Math.PI * 2);
+      ctx.arc(m.x + eyeOffsetX, m.y + eyeOffsetY, pupilR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Rounded dark-blue/indigo math badge above monster
+      const fontSize = Math.max(13, Math.min(17, state.width * 0.02));
+      ctx.font = `800 ${fontSize}px "Kanit", sans-serif`;
+      const textWidth = ctx.measureText(m.question).width;
+      const boxW = textWidth + 22;
+      const boxH = fontSize + 12;
+      const boxX = m.x - boxW / 2;
+      const boxY = m.y - r - boxH - 8;
+
+      ctx.fillStyle = '#151833';
+      ctx.strokeStyle = isFrontTarget ? '#fbbf24' : '#4f46e5';
+      ctx.lineWidth = isFrontTarget ? 2.2 : 1.8;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(m.question, m.x, boxY + boxH / 2 + 1);
+    }
+
+    function render() {
+      ctx.save();
+
+      if (state.screenShake > 0) {
+        const mag = state.screenShake * 14;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      // Open dark space on right (no ground bar)
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, state.height);
+      skyGrad.addColorStop(0, '#090b18');
+      skyGrad.addColorStop(1, '#1a154d');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, state.width, state.height);
+
+      state.stars.forEach((s) => {
+        const alpha = s.alpha * (0.65 + 0.35 * Math.sin(state.elapsedTime * s.twinkle));
+        ctx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawTower();
+
+      const frontMonster = getFrontMonster();
+      state.monsters.forEach((m) => {
+        drawMonster(m, m === frontMonster);
+      });
+
+      state.projectiles.forEach((pr) => {
+        ctx.save();
+        ctx.fillStyle = '#fde047';
+        ctx.shadowColor = pr.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      state.particles.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      if (state.blastFlash > 0) {
+        ctx.fillStyle = `rgba(192, 132, 252, ${state.blastFlash * 0.45})`;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(now) {
+      if (!state.lastTime) state.lastTime = now;
+      const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      updateSimulation(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('#difficulty-grid .diff-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('#difficulty-grid .diff-card').forEach((c) => c.classList.remove('active'));
+        card.classList.add('active');
+        state.difficulty = card.dataset.difficulty;
+        SoundFX.click();
+      });
+    });
+
+    document.querySelectorAll('.mode-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        state.inputBuffer = '';
+        mobileAnswerInput.value = '';
+        syncModeUI();
+        updateHUD();
+        SoundFX.click();
+      });
+    });
+
+    document.getElementById('btn-start-battle').addEventListener('click', startBattle);
+    document.getElementById('btn-retry-game').addEventListener('click', startBattle);
+    document.getElementById('btn-home').addEventListener('click', returnToHome);
+    document.getElementById('btn-pause-home').addEventListener('click', returnToHome);
+    document.getElementById('btn-gameover-home').addEventListener('click', returnToHome);
+    document.getElementById('btn-pause').addEventListener('click', pauseGame);
+    document.getElementById('btn-resume-game').addEventListener('click', resumeGame);
+    btnCastSpell.addEventListener('click', triggerSuperSpell);
+
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      const next = !SoundFX.isEnabled();
+      SoundFX.setEnabled(next);
+      btnSound.textContent = next ? '🔊' : '🔇';
+      if (next) SoundFX.click();
+    });
+
+    // Mobile/touch input synchronization inside answer pill
+    answerPillBox.addEventListener('click', (e) => {
+      if (e.target.id === 'btn-clear-input') return;
+      if (state.status === 'playing' && state.mode === 'keypad') {
+        mobileAnswerInput.focus();
+      }
+    });
+
+    document.getElementById('btn-touch-focus').addEventListener('click', () => {
+      if (state.status === 'playing' && state.mode === 'keypad') {
+        mobileAnswerInput.focus();
+      }
+    });
+
+    document.getElementById('btn-touch-minus').addEventListener('click', () => {
+      if (state.status !== 'playing' || state.mode !== 'keypad') return;
+      if (!state.inputBuffer.startsWith('-')) {
+        state.inputBuffer = '-' + state.inputBuffer;
+      } else {
+        state.inputBuffer = state.inputBuffer.slice(1);
+      }
+      mobileAnswerInput.value = state.inputBuffer;
+      updateHUD();
+    });
+
+    function backspaceAnswer() {
+      if (state.status !== 'playing' || state.mode !== 'keypad') return;
+      state.inputBuffer = state.inputBuffer.slice(0, -1);
+      mobileAnswerInput.value = state.inputBuffer;
+      updateHUD();
+    }
+
+    document.getElementById('btn-clear-input').addEventListener('click', backspaceAnswer);
+    document.getElementById('btn-touch-backspace').addEventListener('click', backspaceAnswer);
+
+    mobileAnswerInput.addEventListener('input', (e) => {
+      if (state.status !== 'playing' || state.mode !== 'keypad') {
+        e.target.value = '';
+        return;
+      }
+      const cleaned = e.target.value.replace(/[^0-9-]/g, '');
+      const normalized = cleaned.startsWith('-')
+        ? '-' + cleaned.slice(1).replace(/-/g, '')
+        : cleaned.replace(/-/g, '');
+      state.inputBuffer = normalized.slice(0, 7);
+      e.target.value = state.inputBuffer;
+      updateHUD();
+    });
+
+    mobileAnswerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAnswerSubmission(state.inputBuffer);
+      }
+    });
+
+    function submitCurrentKeypad() {
+      if (state.status !== 'playing' || state.mode !== 'keypad') return;
+      handleAnswerSubmission(state.inputBuffer);
+    }
+
+    document.getElementById('btn-send-answer').addEventListener('click', submitCurrentKeypad);
+
+    choiceButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.status !== 'playing' || state.mode !== 'choice') return;
+        handleAnswerSubmission(btn.dataset.val);
+      });
+    });
+
+    // Global desktop keyboard typing + Enter submission
+    window.addEventListener('keydown', (e) => {
+      if (state.status !== 'playing') return;
+
+      if (e.key === 'Escape') {
+        pauseGame();
+        return;
+      }
+
+      if (state.mode === 'keypad') {
+        if (document.activeElement === mobileAnswerInput) return;
+
+        if (e.key >= '0' && e.key <= '9') {
+          if (state.inputBuffer.length < 7) {
+            state.inputBuffer += e.key;
+            updateHUD();
+          }
+        } else if (e.key === '-' && state.inputBuffer.length === 0) {
+          state.inputBuffer = '-';
+          updateHUD();
+        } else if (e.key === 'Backspace') {
+          backspaceAnswer();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          submitCurrentKeypad();
+        }
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => {
+      setTimeout(resizeCanvas, 120);
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      syncModeUI();
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
